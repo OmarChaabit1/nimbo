@@ -78,5 +78,5 @@ The test fails when a source has no summary.
   [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/). Each entry is keyed
   by its source address and names its authors and licence version.
 - The project started from an Expo template (MIT, © 650 Industries, see
-  `LICENSE-EXPO-TEMPLATE`).
+  `THIRD_PARTY_NOTICES.md`).
 - No licence has been chosen yet for the rest of the project.
