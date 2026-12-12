@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { createContext, useContext } from 'react';
 import { Linking, Platform, Pressable, ScrollView, StyleProp, Text, TextStyle, View, ViewStyle } from 'react-native';
+import { splitTerms } from '../content/terms';
 import { F, useTheme } from '../theme';
 import { Icon, IconName } from './Icon';
 
@@ -30,16 +31,33 @@ export function T({ v = 'body', color, style, children, numberOfLines, center }:
   );
 }
 
-/** Renders **bold** and `code` inside a sentence. */
-export function Rich({ text, color, size = 16, heading }: { text: string; color?: string; size?: number; heading?: boolean }) {
+/** Set by the app: opens the source of a touched word. `busy` while that source is shown. */
+export const TermLinks = createContext<{ open: (word: string) => void; busy: boolean } | null>(null);
+
+/** Renders **bold** and `code` inside a sentence. With `terms`, course words link to sources. */
+export function Rich({ text, color, size = 16, heading, terms }: { text: string; color?: string; size?: number; heading?: boolean; terms?: boolean }) {
   const t = useTheme();
+  const links = useContext(TermLinks);
   const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).filter(Boolean);
+  const used = new Set<string>();
+  const linked = (s: string) =>
+    !terms || !links
+      ? s
+      : splitTerms(s, used).map((p, i) =>
+          typeof p === 'string' ? (
+            p
+          ) : (
+            <Text key={i} onPress={() => links.open(p.word)} accessibilityRole="link" style={{ color: t.good, textDecorationLine: 'underline' }}>
+              {p.word}
+            </Text>
+          ),
+        );
   return (
     <Text accessibilityRole={heading ? 'header' : undefined} style={{ fontSize: size, lineHeight: size * (heading ? 1.35 : 1.55), color: color ?? t.ink, fontFamily: heading ? F.head : F.body, fontWeight: heading ? '700' : '400' }}>
       {parts.map((s, i) =>
         s.startsWith('**') ? (
           <Text key={i} style={{ fontWeight: '700' }}>
-            {s.slice(2, -2)}
+            {linked(s.slice(2, -2))}
           </Text>
         ) : s.startsWith('`') ? (
           <Text key={i} style={{ fontFamily: F.mono, fontSize: size - 1, backgroundColor: t.surface2, color: t.ink }}>
@@ -47,7 +65,7 @@ export function Rich({ text, color, size = 16, heading }: { text: string; color?
             {s.slice(1, -1)}{' '}
           </Text>
         ) : (
-          s
+          <React.Fragment key={i}>{linked(s)}</React.Fragment>
         ),
       )}
     </Text>

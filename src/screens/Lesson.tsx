@@ -1,11 +1,11 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useContext } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { UNITS } from '../content';
 import { useProgress } from '../store';
 import { unitColor, useTheme } from '../theme';
 import type { Card as CardT, Ex, PathNode } from '../types';
 import { Icon } from '../ui/Icon';
-import { Bar, Btn, Cmd, IconBtn, Rich, T, focusRing } from '../ui/kit';
+import { Bar, Btn, Cmd, IconBtn, Rich, T, TermLinks, focusRing } from '../ui/kit';
 import { Confetti } from '../ui/motion';
 import { Nimbo } from '../ui/Nimbo';
 import { Stars } from '../ui/Stars';
@@ -20,7 +20,7 @@ function Callout({ icon, label, text, bg, fg }: { icon: 'bulb' | 'book' | 'learn
           {label}
         </T>
       </View>
-      <Rich text={text} size={15} />
+      <Rich text={text} size={15} terms />
     </View>
   );
 }
@@ -30,7 +30,7 @@ function CardView({ c }: { c: CardT }) {
   return (
     <View style={{ gap: 14 }}>
       <T v="h2">{c.t}</T>
-      <Rich text={c.b} size={17} />
+      <Rich text={c.b} size={17} terms />
       {c.w ? <WidgetView w={c.w} /> : null}
       {c.cmd ? <Cmd code={c.cmd} /> : null}
       {c.ex ? <Callout icon="bulb" label="Exemple" text={c.ex} bg={t.goodSoft} fg={t.good} /> : null}
@@ -78,6 +78,7 @@ function Choice({ label, on, state, onPress, hint }: { label: string; on: boolea
 }
 
 function ExerciseView({ ex, onDone }: { ex: Ex; onDone: (ok: boolean) => void }) {
+  const links = useContext(TermLinks);
   const t = useTheme();
   const [sel, setSel] = useState<number | null>(null);
   const [pairs, setPairs] = useState<Record<number, number>>({});
@@ -103,6 +104,7 @@ function ExerciseView({ ex, onDone }: { ex: Ex; onDone: (ok: boolean) => void })
     if (Platform.OS !== 'web') return;
     const h = (e: KeyboardEvent) => {
       const ae = document.activeElement;
+      if (links?.busy) return; // a source is open above the lesson
       if (ae && ae !== document.body) return; // a focused button handles Enter itself
       if (e.key === 'Enter') {
         if (checked === null) check();
@@ -230,7 +232,7 @@ function ExerciseView({ ex, onDone }: { ex: Ex; onDone: (ok: boolean) => void })
 
   return (
     <View style={{ gap: 16 }}>
-      <Rich text={ex.q} size={21} heading />
+      <Rich text={ex.q} size={21} heading terms />
       {hint ? <T v="small">{hint}</T> : null}
       {body()}
       {checked === null ? (
@@ -243,8 +245,8 @@ function ExerciseView({ ex, onDone }: { ex: Ex; onDone: (ok: boolean) => void })
               {checked ? 'Bien joué !' : 'Pas tout à fait'}
             </T>
           </View>
-          {!checked ? <Rich text={`**Bonne réponse :**\n${correctText}`} /> : null}
-          <Rich text={ex.why} />
+          {!checked ? <Rich text={`**Bonne réponse :**\n${correctText}`} terms /> : null}
+          <Rich text={ex.why} terms />
           <Btn label="Continuer" v={checked ? 'good' : 'danger'} onPress={() => onDone(checked)} full />
         </View>
       )}

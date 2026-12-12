@@ -85,7 +85,7 @@ export function OralScreen({ title, items, nodeId, onExit }: { title: string; it
                 <Card style={{ borderBottomLeftRadius: 4 }}>
                   <Pill label={`Unité ${it.unit}`} />
                   <View style={{ marginTop: 8 }}>
-                    <Rich text={it.q} size={21} heading />
+                    <Rich text={it.q} size={21} heading terms />
                   </View>
                 </Card>
               </View>
@@ -111,7 +111,7 @@ export function OralScreen({ title, items, nodeId, onExit }: { title: string; it
                   <T v="label" style={{ marginBottom: 6 }}>
                     Réponse modèle
                   </T>
-                  <Rich text={it.a} size={16} />
+                  <Rich text={it.a} size={16} terms />
                 </Card>
                 <View style={{ gap: 8 }}>
                   <T v="label">Points à citer pour avoir la note</T>

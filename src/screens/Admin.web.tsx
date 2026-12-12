@@ -2,7 +2,7 @@
 // Saving writes one file in the app's repository with the admin's own GitHub key. The key
 // stays in this browser and is only ever sent to api.github.com.
 import { useState } from 'react';
-import { ScrollView, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 
 import { LIVE_PATH, LIVE_REPO } from '../brand';
 import { UNITS } from '../content';
@@ -75,6 +75,7 @@ export function AdminScreen() {
   const [n, setN] = useState(1);
   const [link, setLink] = useState('');
   const [found, setFound] = useState<LiveVideo | null>(null);
+  const [words, setWords] = useState(''); // course words that open this video
 
   const run = async (job: () => Promise<void>) => {
     setBusy(true);
@@ -131,13 +132,20 @@ export function AdminScreen() {
       if (r.status === 401 || r.status === 403) throw new Error('Cette vidéo interdit la lecture dans une application. Choisis-en une autre.');
       if (!r.ok) throw new Error('Vidéo introuvable.');
       const info = await r.json();
-      setFound({ id, t: info.title, src: info.author_name, lang: 'FR', note: '' });
+      edit(mine.added.find((v) => v.id === id) ?? { id, t: info.title, src: info.author_name, lang: 'FR', note: '' });
     });
+
+  const edit = (v: LiveVideo) => {
+    setFound(v);
+    setWords(v.words?.join(', ') ?? '');
+  };
 
   const add = () => {
     if (!found) return;
     const url = videoUrl(found.id);
-    change({ added: [...mine.added.filter((v) => v.id !== found.id), found], hidden: mine.hidden.filter((h) => h !== url) });
+    const video = { ...found, words: words.split(',').map((w) => w.trim()).filter(Boolean) };
+    const there = mine.added.some((v) => v.id === found.id);
+    change({ added: there ? mine.added.map((v) => (v.id === found.id ? video : v)) : [...mine.added, video], hidden: mine.hidden.filter((h) => h !== url) });
     setFound(null);
     setLink('');
   };
@@ -214,7 +222,8 @@ export function AdminScreen() {
                   ))}
                 </View>
                 <Field label="Résumé pour les étudiants (facultatif)" value={found.note ?? ''} onChange={(s) => setFound({ ...found, note: s })} tall />
-                <Btn label="Ajouter cette vidéo" onPress={add} disabled={!found.t.trim()} full />
+                <Field label="Mots qui ouvrent cette vidéo, séparés par des virgules (ex. : NAT, serveur)" value={words} onChange={setWords} />
+                <Btn label={mine.added.some((v) => v.id === found.id) ? 'Enregistrer' : 'Ajouter cette vidéo'} onPress={add} disabled={!found.t.trim()} full />
               </View>
             ) : null}
           </Card>
@@ -224,12 +233,13 @@ export function AdminScreen() {
             {mine.added.length === 0 ? <T v="small">Aucune pour le moment. Les tiennes s’affichent en premier.</T> : null}
             {mine.added.map((v, i) => (
               <View key={v.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <View style={{ flex: 1 }}>
+                <Pressable style={{ flex: 1 }} onPress={() => edit(v)} accessibilityRole="button" accessibilityLabel={`Modifier ${v.t}`}>
                   <T v="body">{v.t}</T>
                   <T v="small">
                     {v.src} · {v.lang}
+                    {v.words?.length ? ` · mots : ${v.words.join(', ')}` : ''}
                   </T>
-                </View>
+                </Pressable>
                 <Btn label="↑" a11y={`Monter ${v.t}`} v="secondary" small disabled={i === 0} onPress={() => move(i, -1)} />
                 <Btn label="↓" a11y={`Descendre ${v.t}`} v="secondary" small disabled={i === mine.added.length - 1} onPress={() => move(i, 1)} />
                 <Btn label="Retirer" a11y={`Retirer ${v.t}`} v="secondary" small onPress={() => change({ added: mine.added.filter((x) => x.id !== v.id) })} />

@@ -74,7 +74,7 @@ function ArticleText({ a, onFull }: { a: Article; onFull?: () => void }) {
   );
 }
 
-export function ReaderScreen({ res, onExit }: { res: Res; onExit: () => void }) {
+export function ReaderScreen({ res, onExit, back = 'Retour aux sources' }: { res: Res; onExit: () => void; back?: string }) {
   const t = useTheme();
   const vid = videoId(res.u);
   const article = ARTICLES[res.u];
@@ -123,7 +123,7 @@ export function ReaderScreen({ res, onExit }: { res: Res; onExit: () => void }) 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <View style={[column, { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 8, paddingTop: 8 }]}>
-        <IconBtn icon="left" label="Retour aux sources" onPress={onExit} color={t.ink} />
+        <IconBtn icon="left" label={back} onPress={onExit} color={t.ink} />
         <View style={{ flex: 1 }}>
           <T v="h3" numberOfLines={2}>
             {res.t}

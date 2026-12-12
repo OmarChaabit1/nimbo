@@ -16,10 +16,14 @@ const SHOTS = process.argv.includes('--shots');
 const work = mkdtempSync(path.join(tmpdir(), 'nimbo-e2e-'));
 
 // The lesson content, compiled so the test knows every right answer.
-execFileSync('npx', ['tsc', 'src/content/index.ts', '--outDir', work, '--module', 'commonjs', '--target', 'es2020', '--skipLibCheck', '--ignoreConfig'], { cwd: ROOT, stdio: 'pipe' });
+execFileSync('npx', ['tsc', 'src/content/index.ts', 'src/content/terms.ts', '--outDir', work, '--module', 'commonjs', '--target', 'es2020', '--skipLibCheck', '--ignoreConfig'], { cwd: ROOT, stdio: 'pipe' });
 const require = createRequire(import.meta.url);
 const { UNITS, PATH } = require(path.join(work, 'content', 'index.js'));
 const read = (name) => require(path.join(ROOT, 'src', 'content', `${name}.json`));
+const { TERMS } = require(path.join(work, 'content', 'terms.js'));
+const titles = new Set(UNITS.flatMap((u) => u.res.map((r) => r.t)));
+const broken = TERMS.flatMap(([, list]) => list).filter((t) => !titles.has(t));
+if (broken.length) throw new Error('linked words point to sources that do not exist: ' + broken.join(' | '));
 
 // The admin panel's services, faked in the page: no test ever touches the real repository.
 const FAKE_SERVICES = `(() => {
@@ -382,6 +386,7 @@ try {
   await click('Chercher');
   await waitFor('Ajouter cette vidéo');
   await click('Arabe / darija');
+  await type('[aria-label^="Mots qui ouvrent"]', 'conteneur');
   await click('Ajouter cette vidéo');
   await waitFor('Tes vidéos (1)');
   await click('Masquer', { nth: 0 });
@@ -406,8 +411,52 @@ try {
   await sleep(400);
   if (!(await ev(`document.querySelector('#root iframe')?.src || ''`)).includes('embed/AAAAAAAAAAA')) throw new Error('the added video does not play');
   if ((await pageText()).includes('L’essentiel sur ce sujet')) throw new Error('an empty summary under a video without one');
-  await ev(`localStorage.clear()`);
   ok('admin: the students see the change, without a new release');
+
+  // a word inside a lesson opens its source, then the lesson is where it was
+  const linkedWord = () => ev(`[...document.querySelectorAll('#root [role="link"], #root a')].map((e) => e.innerText)`);
+  const openWord = async (unit, lessonNo, pick) => {
+    const lesson = UNITS[unit - 1].lessons[lessonNo];
+    await click('Retour aux sources');
+    await click('Parcours');
+    await click(lesson.title);
+    for (let i = 0; i < lesson.cards.length; i++) {
+      await waitFor(lesson.cards[i].t);
+      const word = (await linkedWord()).find(pick);
+      if (word) {
+        await peek('lesson-' + word);
+        await click(word, { nth: 0 });
+        await waitFor('Retour à la leçon').catch(async () => {
+          if (!(await ev(`!!document.querySelector('[aria-label="Retour à la leçon"]')`))) throw new Error('no source opened for ' + word);
+        });
+        await sleep(400);
+        const src = await ev(`document.querySelector('#root iframe')?.src || ''`);
+        const shown = await pageText();
+        await click('Retour à la leçon');
+        await waitFor(lesson.cards[i].t);
+        await click('Quitter la leçon');
+        return { word, src, shown };
+      }
+      await click(i === lesson.cards.length - 1 ? 'Passer au quiz' : 'Continuer');
+    }
+    throw new Error('no linked word in lesson ' + lesson.title);
+  };
+  const lessonWith = (word) => {
+    for (const u of UNITS) for (const [i, l] of u.lessons.entries()) if (l.cards.some((c) => new RegExp(`\\b${word}\\b`).test(c.b))) return [u.n, i];
+    throw new Error('no lesson mentions ' + word);
+  };
+  const mine = await openWord(...lessonWith('conteneur'), (w) => /^conteneurs?$/i.test(w));
+  if (!mine.src.includes('embed/AAAAAAAAAAA')) throw new Error('the tagged word did not open the admin video: ' + mine.src);
+  ok('lesson word opens the video the admin chose for it, lesson kept');
+  await ev(`localStorage.clear()`);
+  await send('Page.navigate', { url: URL_ });
+  await waitFor('Parcours');
+  await click('Sources');
+  await click('Tout');
+  await click(UNITS[0].res[0].t);
+  const usual = await openWord(...lessonWith('serveur'), (w) => /^serveurs?$/i.test(w));
+  if (!usual.shown.includes('What is a Server?')) throw new Error('wrong source for serveur: ' + usual.shown.slice(0, 200));
+  ok('lesson word opens its built-in source');
 
   if (SHOTS) {
     console.log('screenshots');

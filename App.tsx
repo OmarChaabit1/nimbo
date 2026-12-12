@@ -1,10 +1,11 @@
 import { StatusBar } from 'expo-status-bar';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { BackHandler, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { APP_NAME } from './src/brand';
 import { PATH, UNITS } from './src/content';
 import { startLive } from './src/content/live';
+import { sourceFor } from './src/content/terms';
 import { AdminScreen } from './src/screens/Admin';
 import { LessonScreen } from './src/screens/Lesson';
 import { OralItem, OralScreen, randomOral, reviewOral, unitOral } from './src/screens/Oral';
@@ -15,7 +16,7 @@ import { ProgressProvider, currentNode, level, levelProgress, streak, useProgres
 import { ThemeProvider, unitColor, useTheme } from './src/theme';
 import type { PathNode, Res } from './src/types';
 import { Icon, IconName } from './src/ui/Icon';
-import { Bar, Card, T, focusRing } from './src/ui/kit';
+import { Bar, Card, T, TermLinks, focusRing } from './src/ui/kit';
 import { Nimbo } from './src/ui/Nimbo';
 
 type Tab = 'path' | 'mock' | 'res' | 'gloss' | 'me';
@@ -179,6 +180,17 @@ function Shell() {
   // the source being read, shown above the tabs so the list keeps its place
   const [reading, setReading] = useState<Res | null>(null);
   const closeReader = useCallback(() => setReading(null), []);
+  // words touched inside a lesson or an oral open their source on top of it
+  const links = useMemo(
+    () => ({
+      open: (word: string) => {
+        const r = sourceFor(word);
+        if (r) setReading(r);
+      },
+      busy: !!reading,
+    }),
+    [reading],
+  );
 
   const open = useCallback((node: PathNode) => {
     if (node.kind === 'lesson') setRoute({ k: 'lesson', node });
@@ -206,10 +218,30 @@ function Shell() {
 
   const bar = <StatusBar style={t.mode === 'dark' ? 'light' : 'dark'} />;
 
-  if (route.k === 'lesson') {
-    return (
-      <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: ins.top, paddingBottom: ins.bottom }}>
+  /** A screen, with the source being read laid over it: the screen keeps its place. */
+  const withReader = (screen: React.ReactNode, back?: string) => (
+    <TermLinks.Provider value={links}>
+      <View style={{ flex: 1, backgroundColor: t.bg }}>
         {bar}
+        <View
+          style={[{ flex: 1 }, reading && Platform.OS === 'web' ? ({ visibility: 'hidden' } as any) : null]}
+          accessibilityElementsHidden={!!reading}
+          importantForAccessibility={reading ? 'no-hide-descendants' : 'auto'}
+        >
+          {screen}
+        </View>
+        {reading ? (
+          <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: t.bg, paddingTop: ins.top, paddingBottom: ins.bottom }}>
+            <ReaderScreen key={reading.u} res={reading} onExit={closeReader} back={back} />
+          </View>
+        ) : null}
+      </View>
+    </TermLinks.Provider>
+  );
+
+  if (route.k === 'lesson') {
+    return withReader(
+      <View style={{ flex: 1, paddingTop: ins.top, paddingBottom: ins.bottom }}>
         <LessonScreen
           key={route.node.id}
           node={route.node}
@@ -220,15 +252,16 @@ function Shell() {
             home();
           }}
         />
-      </View>
+      </View>,
+      'Retour à la leçon',
     );
   }
   if (route.k === 'oral') {
-    return (
-      <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: ins.top, paddingBottom: ins.bottom }}>
-        {bar}
+    return withReader(
+      <View style={{ flex: 1, paddingTop: ins.top, paddingBottom: ins.bottom }}>
         <OralScreen key={route.title + route.items.length} title={route.title} items={route.items} nodeId={route.nodeId} onExit={home} />
-      </View>
+      </View>,
+      'Retour à l’oral',
     );
   }
 
@@ -247,14 +280,8 @@ function Shell() {
     </View>
   );
 
-  return (
-    <View style={{ flex: 1, backgroundColor: t.bg }}>
-      {bar}
-      <View
-        style={[{ flex: 1 }, reading && Platform.OS === 'web' ? ({ visibility: 'hidden' } as any) : null]}
-        accessibilityElementsHidden={!!reading}
-        importantForAccessibility={reading ? 'no-hide-descendants' : 'auto'}
-      >
+  return withReader(
+    <View style={{ flex: 1 }}>
       <TopBar />
       {wide ? (
         <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'center', gap: 20, paddingHorizontal: 16 }}>
@@ -284,13 +311,7 @@ function Shell() {
           </View>
         </>
       )}
-      </View>
-      {reading ? (
-        <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: t.bg, paddingTop: ins.top, paddingBottom: ins.bottom }}>
-          <ReaderScreen key={reading.u} res={reading} onExit={closeReader} />
-        </View>
-      ) : null}
-    </View>
+    </View>,
   );
 }
 

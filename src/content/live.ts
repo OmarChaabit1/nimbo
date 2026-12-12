@@ -6,7 +6,7 @@ import { LIVE_URL } from '../brand';
 import type { Res } from '../types';
 import { UNITS } from './index';
 
-export type LiveVideo = { id: string; t: string; src: string; lang: Res['lang']; note?: string };
+export type LiveVideo = { id: string; t: string; src: string; lang: Res['lang']; note?: string; words?: string[] };
 export type LiveUnit = { added: LiveVideo[]; hidden: string[] };
 export type Live = { v: 1; units: Record<string, LiveUnit> };
 
@@ -34,6 +34,7 @@ export function clean(data: unknown): Live {
         src: text(v.src, 80) || 'YouTube',
         lang: (['FR', 'AR', 'EN'] as const).find((l) => l === v.lang) ?? 'FR',
         ...(text(v.note, 800) ? { note: text(v.note, 800) } : null),
+        ...(Array.isArray(v.words) && v.words.length ? { words: v.words.map((w) => text(w, 40)).filter((w) => w.length > 1).slice(0, 12) } : null),
       }));
     const hidden = (Array.isArray(x.hidden) ? x.hidden : []).filter((h) => typeof h === 'string' && h.startsWith('https://www.youtube.com/'));
     if (added.length || hidden.length) out.units[u.id] = { added, hidden };
@@ -44,7 +45,7 @@ export function clean(data: unknown): Live {
 /** The teacher's videos come first among the videos of a unit; hidden ones disappear. */
 export function merge(base: Res[], o?: LiveUnit): Res[] {
   if (!o) return base;
-  const added: Res[] = o.added.map((v) => ({ k: 'video', t: v.t, u: videoUrl(v.id), src: v.src, lang: v.lang, note: v.note }));
+  const added: Res[] = o.added.map((v) => ({ k: 'video', t: v.t, u: videoUrl(v.id), src: v.src, lang: v.lang, note: v.note, words: v.words }));
   const gone = new Set([...o.hidden, ...added.map((r) => r.u)]);
   const rest = base.filter((r) => !gone.has(r.u));
   const at = rest.findIndex((r) => r.k === 'video');
