@@ -20,7 +20,7 @@ export type Lesson = { title: string; cards: Card[]; quiz: Ex[] };
 export type Oral = { q: string; a: string; keys: string[] };
 
 export type ResKind = 'doc' | 'video' | 'qa' | 'reddit' | 'learn';
-export type Res = { k: ResKind; t: string; u: string; src: string; lang: 'FR' | 'EN' };
+export type Res = { k: ResKind; t: string; u: string; src: string; lang: 'FR' | 'EN' | 'AR'; note?: string };
 
 export type ArtKey = 'net' | 'cloud' | 'arch' | 'vm' | 'ship' | 'shield' | 'code' | 'db' | 'gauge' | 'trophy';
 

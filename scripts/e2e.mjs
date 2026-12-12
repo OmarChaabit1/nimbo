@@ -21,6 +21,28 @@ const require = createRequire(import.meta.url);
 const { UNITS, PATH } = require(path.join(work, 'content', 'index.js'));
 const read = (name) => require(path.join(ROOT, 'src', 'content', `${name}.json`));
 
+// The admin panel's services, faked in the page: no test ever touches the real repository.
+const FAKE_SERVICES = `(() => {
+  const real = window.fetch.bind(window);
+  const file = () => localStorage.getItem('test:file');
+  const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+  window.fetch = async (input, opt = {}) => {
+    const url = String(input.url || input);
+    if (url.startsWith('https://www.youtube.com/oembed')) return json({ title: 'Docker expliqué en darija', author_name: 'Prof Test' });
+    if (url.startsWith('https://api.github.com/')) {
+      if (opt.headers.Authorization !== 'Bearer test-key') return json({}, 401);
+      if (opt.method === 'PUT') {
+        const { content } = JSON.parse(opt.body);
+        localStorage.setItem('test:file', new TextDecoder().decode(Uint8Array.from(atob(content), (c) => c.charCodeAt(0))));
+        return json({});
+      }
+      return file() ? json({ sha: 'abc', content: btoa(Array.from(new TextEncoder().encode(file()), (c) => String.fromCharCode(c)).join('')) }) : json({}, 404);
+    }
+    if (url.startsWith('https://raw.githubusercontent.com/')) return file() ? json(JSON.parse(file())) : json({}, 404);
+    return real(input, opt);
+  };
+})()`;
+
 // ---- static server ----
 const TYPES = { '.js': 'text/javascript', '.html': 'text/html; charset=utf-8', '.ico': 'image/x-icon', '.json': 'application/json', '.png': 'image/png' };
 const server = createServer((req, res) => {
@@ -177,6 +199,7 @@ const peek = async (name) => {
 try {
   await send('Runtime.enable');
   await send('Page.enable');
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: FAKE_SERVICES });
   await size(440, 956, 1);
 
   console.log('content');
@@ -335,6 +358,56 @@ try {
     await click('Quitter la leçon');
   }
   ok(`${widgets.length} interactive widgets`);
+
+  // admin panel: a video added and one hidden must reach the students' app
+  const unit5 = UNITS[4];
+  const hidden = unit5.res.find((r) => r.k === 'video');
+  const type = async (selector, text) => {
+    await ev(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); e.scrollIntoView({ block: 'center' }); e.focus(); e.select(); })()`);
+    await send('Input.insertText', { text });
+    await sleep(200);
+  };
+  await size(390, 844, 1);
+  await send('Page.navigate', { url: 'about:blank' });
+  await send('Page.navigate', { url: URL_ + '#admin' });
+  await waitFor('Connexion');
+  await type('#root input', 'wrong-key');
+  await click('Se connecter');
+  await waitFor('Clé refusée par GitHub.');
+  await type('#root input', 'test-key');
+  await click('Se connecter');
+  await waitFor('Rien à publier');
+  await click(`5. ${unit5.title}`);
+  await type('[aria-label="Lien YouTube"]', 'https://youtu.be/AAAAAAAAAAA?si=x');
+  await click('Chercher');
+  await waitFor('Ajouter cette vidéo');
+  await click('Arabe / darija');
+  await click('Ajouter cette vidéo');
+  await waitFor('Tes vidéos (1)');
+  await click('Masquer', { nth: 0 });
+  await waitFor('masquée');
+  await peek('admin');
+  await click('Publier les changements');
+  await waitFor('Publié.');
+  const file = JSON.parse(await ev(`localStorage.getItem('test:file')`));
+  const got = file.units[unit5.id];
+  if (got.added[0].id !== 'AAAAAAAAAAA' || got.added[0].lang !== 'AR' || got.hidden[0] !== hidden.u || JSON.stringify(file).includes('test-key')) throw new Error('wrong file published: ' + JSON.stringify(file));
+  ok('admin: connect, add a video, hide one, publish');
+
+  await send('Page.navigate', { url: 'about:blank' });
+  await send('Page.navigate', { url: URL_ });
+  await waitFor('Parcours');
+  await click('Sources');
+  await click(`5. ${unit5.title}`);
+  await click('Vidéos');
+  await waitFor('Docker expliqué en darija');
+  if ((await pageText()).includes(plain(hidden.t))) throw new Error('the hidden video still shows');
+  await click('Docker expliqué en darija');
+  await sleep(400);
+  if (!(await ev(`document.querySelector('#root iframe')?.src || ''`)).includes('embed/AAAAAAAAAAA')) throw new Error('the added video does not play');
+  if ((await pageText()).includes('L’essentiel sur ce sujet')) throw new Error('an empty summary under a video without one');
+  await ev(`localStorage.clear()`);
+  ok('admin: the students see the change, without a new release');
 
   if (SHOTS) {
     console.log('screenshots');

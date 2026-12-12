@@ -43,3 +43,6 @@ yarn-error.*
 # web builds and test leftovers
 dist-artifact/
 e2e-failure.png
+
+# store artwork, made by scripts/store-art.mjs
+store/appstore/

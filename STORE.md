@@ -54,46 +54,91 @@ eas init                  # creates the project id in app.json
 
 ## iOS
 
-1. ```bash
-   eas build --platform ios --profile production   # asks for your Apple ID
-   eas submit --platform ios
-   ```
-2. In App Store Connect: add the app to **TestFlight** first, then fill the
-   listing and submit for review.
-3. **App Privacy**: answer "Data Not Collected".
-   Pages and YouTube videos are shown in an in-app web view, so answer the age
-   rating questions about web content and user-generated content (Reddit, Stack
-   Overflow, YouTube) truthfully.
+Build and upload (done for 1.0.0, build 1):
+
+```bash
+npx eas-cli@latest build -p ios --profile production --auto-submit
+```
+
+Then in App Store Connect:
+
+| Field | Value |
+| --- | --- |
+| Screenshots | `store/screenshots/ios-6.9` and `ios-ipad-13` |
+| Description, keywords | see below |
+| Subtitle | `Le cloud, étape par étape` |
+| Category | Education |
+| Price | Free |
+| Privacy Policy URL | `https://nimbo-learn.expo.app/privacy.html` |
+| Marketing URL (optional) | `https://nimbo-learn.expo.app` |
+| Support URL | a page with a way to contact you (not published yet) |
+| Copyright | `2026 Omar CHAABIT` |
+| Sign-in required | No |
+| Content Rights | third-party content: yes (Stack Overflow and Wikipedia text under CC BY-SA with credit, YouTube's embedded player, public web pages) |
+| Age rating: unrestricted web access | No: pages stay on the source's own site, with no address bar |
+| Age rating: advertising | Yes: YouTube's embedded player can show ads |
+| Age rating: everything else | No / None; override: Not Applicable (global rating 4+) |
+
+**App Privacy.** Do not answer "Data Not Collected": Apple asks you to declare
+data collected through web views unless users browse the open web, and YouTube
+and the other sites can collect data. A reasonable declaration (a judgement, not
+legal advice): Usage Data and Identifiers, for App Functionality and Third-Party
+Advertising (YouTube's ads), not linked to the user, not used for tracking. Nimbo itself sends nothing anywhere; videos use
+YouTube's privacy-enhanced player. Google Play's **Data safety** form has the
+same rule for web views.
 
 ## Store listing texts
 
-**Name** (30 max): `Nimbo : apprends le cloud`
+**Name** (30 max): `Nimbo - Apprends le cloud`
 **Subtitle, iOS** (30 max): `Le cloud, étape par étape`
 **Short description, Play** (80 max): `Apprends le cloud computing en jouant : leçons, quiz et oral blanc.`
-**Keywords, iOS** (100 max): `cloud,docker,kubernetes,virtualisation,devops,réseau,linux,cours,quiz,examen,informatique,oral`
-**Category**: Education. **Age rating**: no sensitive content; target audience 13+.
+**Category**: Education. **Copyright**: `2026 Omar CHAABIT`
 
-**Full description (FR)**
+**Promotional text, iOS** (170 max)
 
-> Nimbo t'apprend le cloud computing étape par étape, même si tu pars de zéro.
->
-> • Un parcours en 10 unités : réseau, définition du cloud (NIST), architecture,
->   virtualisation, Docker et orchestration, sécurité, développement et DevOps,
->   données et machine learning, exploitation et coûts, examen final.
-> • Des leçons courtes, des schémas interactifs et des quiz avec explications.
-> • L'oral du prof : des questions, des réponses modèles et les points à citer.
-> • Un glossaire français / anglais.
-> • Des sources vérifiées pour aller plus loin : documentation, vidéos, Stack Overflow.
-> • Séries, XP et étoiles pour garder le rythme.
->
-> Pas de compte, pas de publicité, pas de suivi.
+```
+Prépare ton cours de cloud computing : réseau, virtualisation, Docker, sécurité, DevOps. Leçons courtes, quiz expliqués et entraînement à l'oral du prof.
+```
 
-**Full description (EN)**
+**Description** (4000 max)
 
-> Nimbo teaches cloud computing one step at a time, in French, even from zero.
-> Ten units with short lessons, interactive diagrams, quizzes with explanations,
-> oral exam practice with model answers, a French/English glossary and checked
-> resources. No account, no ads, no tracking.
+```
+Nimbo t'apprend le cloud computing étape par étape, même si tu pars de zéro.
+
+UN PARCOURS EN 10 UNITÉS
+Réseau, définition du cloud (NIST), architecture, virtualisation, Docker et orchestration, sécurité, développement et DevOps, données et machine learning, exploitation et coûts, examen final.
+
+APPRENDRE EN JOUANT
+• Des leçons courtes et des schémas interactifs : casse un nœud et regarde le cluster se réorganiser.
+• Des quiz avec explications : une erreur revient à la fin, jusqu'à ce que tu la comprennes.
+• XP, étoiles et série de jours pour garder le rythme.
+
+PRÉPARER L'ORAL
+• Des questions de prof, des réponses modèles et les points à citer.
+• Un oral blanc de 10 questions au hasard.
+• La liste de tes questions à revoir.
+
+ALLER PLUS LOIN
+• Des vidéos à regarder et des textes à lire directement dans l'app : documentation, YouTube, Stack Overflow, Wikipédia.
+• Un glossaire français / anglais.
+
+Aucun compte à créer. Nimbo n'ajoute ni publicité ni suivi ; les vidéos et pages externes suivent les règles de leur site.
+```
+
+**Keywords, iOS** (100 max; the word "cloud" is already in the name)
+
+```
+docker,kubernetes,virtualisation,devops,iaas,saas,réseau,linux,cours,quiz,examen,informatique,oral
+```
+
+**App Review notes**
+
+```
+No account or login is needed: open the app and start.
+Nimbo is a French course about cloud computing (lessons, quizzes, oral-exam practice, glossary).
+In the "Sources" tab, third-party pages and YouTube videos open inside the app; navigation is limited to each source's own site.
+Text copied from Stack Overflow and Wikipedia is under CC BY-SA and credited in the app.
+```
 
 ## Privacy policy URL
 

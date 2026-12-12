@@ -4,6 +4,8 @@ import { BackHandler, Platform, Pressable, ScrollView, View, useWindowDimensions
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { APP_NAME } from './src/brand';
 import { PATH, UNITS } from './src/content';
+import { startLive } from './src/content/live';
+import { AdminScreen } from './src/screens/Admin';
 import { LessonScreen } from './src/screens/Lesson';
 import { OralItem, OralScreen, randomOral, reviewOral, unitOral } from './src/screens/Oral';
 import { PathScreen, tipOfDay } from './src/screens/PathScreen';
@@ -292,13 +294,23 @@ function Shell() {
   );
 }
 
+// The website opened with #admin shows the admin panel instead of the course.
+const ADMIN = Platform.OS === 'web' && typeof window !== 'undefined' && window.location.hash === '#admin';
+
 export default function App() {
+  useEffect(() => {
+    void startLive();
+  }, []);
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <ProgressProvider>
-          <Shell />
-        </ProgressProvider>
+        {ADMIN ? (
+          <AdminScreen />
+        ) : (
+          <ProgressProvider>
+            <Shell />
+          </ProgressProvider>
+        )}
       </ThemeProvider>
     </SafeAreaProvider>
   );

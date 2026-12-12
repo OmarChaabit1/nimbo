@@ -83,7 +83,8 @@ export function ReaderScreen({ res, onExit }: { res: Res; onExit: () => void }) 
   const views: { id: Mode; label: string }[] = [
     ...(embed ? [{ id: 'live' as const, label: vid ? 'Vidéo' : 'Page' }] : []),
     ...(article ? [{ id: 'text' as const, label: 'Article' }] : []),
-    { id: 'fiche', label: 'L’essentiel' },
+    // a video added from the admin panel may come without a summary
+    ...(fiche || !(vid && embed) ? [{ id: 'fiche' as const, label: 'L’essentiel' }] : []),
   ];
   const [view, setView] = useState<Mode>(vid && embed ? 'live' : article ? 'text' : embed ? 'live' : 'fiche');
   const [blocked, setBlocked] = useState(false);
@@ -154,7 +155,7 @@ export function ReaderScreen({ res, onExit }: { res: Res; onExit: () => void }) 
           <View style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 14, overflow: 'hidden', backgroundColor: '#000' }}>
             <Pane url={res.u} videoId={vid} title={res.t} backRef={pageBack} />
           </View>
-          {summary}
+          {fiche ? summary : null}
           <Origin url={res.u} />
         </ScrollView>
       ) : null}

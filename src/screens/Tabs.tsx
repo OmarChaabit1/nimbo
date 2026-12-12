@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { PRIVACY_URL } from '../brand';
+import { useLiveVersion } from '../content/live';
 import { GLOSSARY, PATH, UNITS } from '../content';
 import { level, levelProgress, streak, useProgress } from '../store';
 import { F, unitColor, useTheme } from '../theme';
@@ -22,7 +23,7 @@ function Page({ children, title, sub }: { children: React.ReactNode; title: stri
   );
 }
 
-function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+export function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   const t = useTheme();
   return (
     <Pressable
@@ -52,6 +53,7 @@ const KIND_ICON = Object.fromEntries(KIND.map((x) => [x.k, x.icon])) as Record<s
 export function ResourcesScreen({ unit, setUnit, onOpen }: { unit: number; setUnit: (n: number) => void; onOpen: (r: Res) => void }) {
   const t = useTheme();
   const [kind, setKind] = useState<ResKind | 'all'>('all');
+  useLiveVersion(); // the admin's videos can arrive after the first render
   const units = unit === 0 ? UNITS : [UNITS[unit - 1]];
   const count = units.reduce((a, u) => a + u.res.filter((r) => kind === 'all' || r.k === kind).length, 0);
   return (

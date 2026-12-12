@@ -230,4 +230,4 @@ export const FICHES: Record<string, string> = {
   'Recherche dans Hacker News': "Chercher d'anciennes discussions de développeurs sur une technologie : avis, limites, alternatives.",
 };
 
-export const ficheFor = (r: { k: string; t: string; src: string }) => FICHES[r.k === 'reddit' ? r.src : r.t] ?? '';
+export const ficheFor = (r: { k: string; t: string; src: string; note?: string }) => r.note || (FICHES[r.k === 'reddit' ? r.src : r.t] ?? '');

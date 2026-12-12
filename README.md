@@ -57,6 +57,14 @@ See `STORE.md`.
 | Glossary | `src/content/index.ts` |
 | App name | `src/brand.ts` and `app.json` |
 
+## Admin panel: choose the videos
+
+Open the website with `#admin` (https://nimbo-learn.expo.app/#admin) to add your own
+YouTube videos to a unit, order them, or hide built-in ones. It needs a fine-grained
+GitHub key limited to this repository (Contents: read and write), which stays in your
+browser. Publishing writes `live/videos.json`; every copy of the app reads that file at
+start-up, so no new release is needed. Pull before your next push.
+
 ## Sources, read inside the app
 
 Tapping a source never opens Chrome or Safari (`src/screens/Reader.tsx`).
