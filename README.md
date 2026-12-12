@@ -1,0 +1,82 @@
+# Nimbo — apprends le cloud
+
+A step-by-step, game-like cloud computing course in French: 10 units, lessons,
+quizzes, oral exam practice, a glossary and checked resources. One Expo (React
+Native) code base for Android, iOS and the web.
+
+**Try it: https://nimbo-learn.expo.app**
+
+<p>
+  <img src="store/screenshots/ios-6.9/1-parcours.png" width="230" alt="Le parcours par étapes">
+  <img src="store/screenshots/ios-6.9/3-quiz.png" width="230" alt="Un quiz corrigé">
+  <img src="store/screenshots/ios-6.9/4-oral.png" width="230" alt="L'oral du prof">
+</p>
+
+## Run it
+
+```bash
+npm install
+npx expo start          # then press w for web, or open the exp:// address in Expo Go
+```
+
+## Test it
+
+```bash
+npx tsc --noEmit
+npx expo export -p web
+node --experimental-websocket scripts/e2e.mjs           # drives the app in headless Chrome
+node --experimental-websocket scripts/e2e.mjs --shots   # also retakes the store screenshots
+```
+
+Node 22.13+ is what Expo SDK 58 officially supports; Node 20 works for these
+commands but prints warnings.
+
+## Deploy the web version
+
+Any static host works with the `dist/` folder of `npx expo export -p web`.
+
+- **Expo hosting:** `eas login`, then `eas deploy --prod`
+  (public address `https://<name>.expo.app`).
+- **claude.ai page:** `npx expo export -p web && node scripts/build-artifact.mjs`
+  gives `dist-artifact/` (index.html, app.js, privacy.html).
+
+After a public deploy, put the policy address in `PRIVACY_URL` (`src/brand.ts`).
+
+## Stores
+
+See `STORE.md`.
+
+## Change the content
+
+| What | File |
+| --- | --- |
+| Units 1–3 (foundations, cloud, architecture) | `src/content/basics.ts` |
+| Units 4–6 (virtualisation, Docker, security) | `src/content/infra.ts` |
+| Units 7–10 (development, data, operations, exam) | `src/content/dev.ts` |
+| Sources per unit | `src/content/resources.ts` |
+| Glossary | `src/content/index.ts` |
+| App name | `src/brand.ts` and `app.json` |
+
+## Sources, read inside the app
+
+Tapping a source never opens Chrome or Safari (`src/screens/Reader.tsx`).
+
+| What | Phone app | Website | claude.ai page |
+| --- | --- | --- | --- |
+| French summary (`src/content/fiches.ts`) | yes, offline | yes | yes |
+| Stack Overflow and Wikipedia text | yes, offline | yes | yes |
+| YouTube videos | in-app player | in-app player | summary only |
+| Other pages | every page, in-app web view | only sites that allow framing | summary only |
+
+After adding or changing a source, add its summary to `fiches.ts`, then run
+`python3 scripts/fetch-sources.py` (add `--refresh` to fetch the articles again).
+The test fails when a source has no summary.
+
+## Credits and licences
+
+- `src/content/articles.json` copies text from Stack Exchange and Wikipedia under
+  [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/). Each entry is keyed
+  by its source address and names its authors and licence version.
+- The project started from an Expo template (MIT, © 650 Industries, see
+  `LICENSE-EXPO-TEMPLATE`).
+- No licence has been chosen yet for the rest of the project.

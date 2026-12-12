@@ -25,6 +25,11 @@ Run lint and typecheck before declaring any task done.
 
 ## Navigation & Routing
 
+**This project is an exception:** navigation is plain React state in `App.tsx`, not Expo Router.
+The web build can also be packaged as a sandboxed claude.ai page, where path-based routing does
+not work. Keep it that way unless that target is dropped. The general guidance below applies to
+other projects.
+
 - Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
 - Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
 - Docs: https://docs.expo.dev/router/introduction.md

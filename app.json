@@ -1,25 +1,55 @@
 {
   "expo": {
-    "name": "cloudquest",
-    "slug": "cloudquest",
+    "name": "Nimbo",
+    "slug": "nimbo",
+    "description": "Apprends le cloud computing étape par étape : réseau, cloud, virtualisation, Docker, sécurité, DevOps, données et coûts.",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#062456",
     "ios": {
-      "supportsTablet": true
+      "bundleIdentifier": "app.nimbo.learn",
+      "supportsTablet": true,
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
+      "package": "app.nimbo.learn",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#062456",
         "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro",
+      "name": "Nimbo",
+      "lang": "fr"
+    },
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#062456",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 220
+        }
+      ]
+    ],
+    "owner": "walidzakan",
+    "extra": {
+      "eas": {
+        "projectId": "54d787c0-ee81-43db-99f3-f1cdcd5ccf85"
+      }
     }
   }
 }
