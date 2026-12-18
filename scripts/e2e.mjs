@@ -19,6 +19,7 @@ const work = mkdtempSync(path.join(tmpdir(), 'nimbo-e2e-'));
 execFileSync('npx', ['tsc', 'src/content/index.ts', 'src/content/terms.ts', '--outDir', work, '--module', 'commonjs', '--target', 'es2020', '--skipLibCheck', '--ignoreConfig'], { cwd: ROOT, stdio: 'pipe' });
 const require = createRequire(import.meta.url);
 const { UNITS, PATH } = require(path.join(work, 'content', 'index.js'));
+const PATH_LEN = PATH.length;
 const read = (name) => require(path.join(ROOT, 'src', 'content', `${name}.json`));
 const { TERMS } = require(path.join(work, 'content', 'terms.js'));
 const titles = new Set(UNITS.flatMap((u) => u.res.map((r) => r.t)));
@@ -225,11 +226,11 @@ try {
   await playLesson(1, 0, { mistake: true });
   await waitFor('1 erreur, corrigée');
   await click('Continuer');
-  await waitFor('1/30 étapes');
+  await waitFor(`1/${PATH_LEN} étapes`);
   ok('first lesson: cards, quiz, one wrong answer asked again, XP saved');
 
   await load(await ev(`JSON.parse(localStorage.getItem('nimbo:v1'))`));
-  await waitFor('1/30 étapes');
+  await waitFor(`1/${PATH_LEN} étapes`);
   ok('progress survives a reload');
 
   await click('Continuer');
@@ -247,7 +248,7 @@ try {
   }
   await waitFor(`${oral.length - 1}/${oral.length} maîtrisées`);
   await click('Terminer');
-  await waitFor('3/30 étapes');
+  await waitFor(`3/${PATH_LEN} étapes`);
   ok('unit oral, review flag, stage completed');
 
   await click('Oral blanc');
