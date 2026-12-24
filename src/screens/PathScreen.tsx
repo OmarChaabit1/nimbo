@@ -96,11 +96,15 @@ export function tipOfDay(): string {
   return TIPS[day % TIPS.length];
 }
 
+/** Where the path was left, so that closing a lesson comes back to the same place. */
+let place = 0;
+
 export function PathScreen({ wide, onOpen, onDaily, jump }: { wide: boolean; onOpen: (n: PathNode) => void; onDaily: () => void; jump: { unit: number; n: number } | null }) {
   const t = useTheme();
   const { p } = useProgress();
   const scroll = useRef<any>(null);
   const ys = useRef<Record<number, number>>({});
+  const goBackTo = useRef(place);
   const [msg, setMsg] = useState<string | null>(null);
   const cur = currentNode(p);
   const st = streak(p.days);
@@ -127,7 +131,20 @@ export function PathScreen({ wide, onOpen, onDaily, jump }: { wide: boolean; onO
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView ref={scroll} contentContainerStyle={{ paddingBottom: 60 }}>
+      <ScrollView
+        ref={scroll}
+        contentContainerStyle={{ paddingBottom: 60 }}
+        scrollEventThrottle={32}
+        onScroll={(e) => {
+          // a closed path still sends one last event on the web, with no height
+          if (!goBackTo.current && e.nativeEvent.layoutMeasurement.height) place = e.nativeEvent.contentOffset.y;
+        }}
+        onContentSizeChange={(_, h) => {
+          if (!goBackTo.current || h < goBackTo.current) return;
+          scroll.current?.scrollTo({ y: goBackTo.current, animated: false });
+          goBackTo.current = 0;
+        }}
+      >
         <View style={{ maxWidth: 760, width: '100%', alignSelf: 'center' }}>
           {/* hero */}
           <View style={{ backgroundColor: t.hero, borderRadius: wide ? 24 : 0, marginTop: wide ? 8 : 0, padding: 20, flexDirection: 'row', alignItems: 'center', gap: 14, overflow: 'hidden' }}>

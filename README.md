@@ -1,6 +1,6 @@
 # Nimbo — apprends le cloud
 
-A step-by-step, game-like cloud computing course in French: 16 units over 9
+A step-by-step, game-like cloud computing course in French: 19 units over 9
 chapters, lessons, quizzes, oral exam practice, a daily review of past mistakes,
 a glossary and checked resources. One Expo (React
 Native) code base for Android, iOS and the web.

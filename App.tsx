@@ -19,6 +19,7 @@ import type { PathNode, Res } from './src/types';
 import { Icon, IconName } from './src/ui/Icon';
 import { Bar, Card, T, TermLinks, focusRing } from './src/ui/kit';
 import { Nimbo } from './src/ui/Nimbo';
+import { useBrowserBack } from './src/useBrowserBack';
 
 type Tab = 'path' | 'mock' | 'res' | 'gloss' | 'me';
 type Route = { k: 'home' } | { k: 'lesson'; node: PathNode } | { k: 'daily' } | { k: 'oral'; title: string; items: OralItem[]; nodeId?: string };
@@ -202,21 +203,24 @@ function Shell() {
   const home = useCallback(() => setRoute({ k: 'home' }), []);
   const daily = useCallback(() => setRoute({ k: 'daily' }), []);
 
+  // Back closes the source being read, then the lesson, then the tab.
+  const depth = (reading ? 1 : 0) + (route.k !== 'home' ? 1 : 0) + (tab !== 'path' ? 1 : 0);
+  const up = useCallback(() => {
+    if (reading) setReading(null);
+    else if (route.k !== 'home') setRoute({ k: 'home' });
+    else setTab('path');
+  }, [route, reading]);
+  useBrowserBack(depth, up);
+
   useEffect(() => {
     if (Platform.OS !== 'android' || reading) return; // the reader handles back itself
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (route.k !== 'home') {
-        setRoute({ k: 'home' });
-        return true;
-      }
-      if (tab !== 'path') {
-        setTab('path');
-        return true;
-      }
-      return false;
+      if (!depth) return false;
+      up();
+      return true;
     });
     return () => sub.remove();
-  }, [route, tab, reading]);
+  }, [depth, up, reading]);
 
   const bar = <StatusBar style={t.mode === 'dark' ? 'light' : 'dark'} />;
 

@@ -119,7 +119,7 @@ function Choice({ label, on, state, onPress, hint }: { label: string; on: boolea
   );
 }
 
-export function ExerciseView({ ex, onDone }: { ex: Ex; onDone: (ok: boolean) => void }) {
+export function ExerciseView({ ex, onDone, paused }: { ex: Ex; onDone: (ok: boolean) => void; paused?: boolean }) {
   const links = useContext(TermLinks);
   const t = useTheme();
   const [sel, setSel] = useState<number | null>(null);
@@ -148,7 +148,7 @@ export function ExerciseView({ ex, onDone }: { ex: Ex; onDone: (ok: boolean) => 
     if (Platform.OS !== 'web') return;
     const h = (e: KeyboardEvent) => {
       const ae = document.activeElement;
-      if (links?.busy) return; // a source is open above the lesson
+      if (links?.busy || paused) return; // a source or a card is open above the question
       if (ae && ae !== document.body) return; // a focused button handles Enter itself
       if (e.key === 'Enter') {
         if (checked === null) check();
@@ -337,6 +337,7 @@ export function LessonScreen({ node, onExit, onOpenRes }: { node: PathNode; onEx
 
   const [phase, setPhase] = useState<'cards' | 'quiz' | 'end'>('cards');
   const [ci, setCi] = useState(0);
+  const [started, setStarted] = useState(false); // the quiz stays in place while a card is read again
   const [queue, setQueue] = useState<number[]>(() => lesson.quiz.map((_, i) => i));
   const [qi, setQi] = useState(0);
   const [mistakes, setMistakes] = useState(0);
@@ -345,6 +346,11 @@ export function LessonScreen({ node, onExit, onOpenRes }: { node: PathNode; onEx
   const [result, setResult] = useState<{ stars: number; xp: number } | null>(null);
   const nCards = lesson.cards.length;
   const total = nCards + lesson.quiz.length;
+
+  const toQuiz = () => {
+    setStarted(true);
+    setPhase('quiz');
+  };
 
   const progress = phase === 'cards' ? ci / total : phase === 'quiz' ? (nCards + solved) / total : 1;
 
@@ -376,7 +382,7 @@ export function LessonScreen({ node, onExit, onOpenRes }: { node: PathNode; onEx
       const ae = document.activeElement;
       if (e.key !== 'Enter' || (ae && ae !== document.body)) return;
       if (phase !== 'cards') onExit();
-      else if (ci + 1 >= nCards) setPhase('quiz');
+      else if (ci + 1 >= nCards) toQuiz();
       else setCi(ci + 1);
     };
     window.addEventListener('keydown', h);
@@ -412,15 +418,21 @@ export function LessonScreen({ node, onExit, onOpenRes }: { node: PathNode; onEx
             </View>
             <CardView key={ci} c={lesson.cards[ci]} />
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 6 }}>
-              {ci > 0 ? <Btn label="Retour" v="secondary" onPress={() => setCi(ci - 1)} /> : null}
+              <Btn label="Retour" v="secondary" icon="left" a11y={ci > 0 ? 'Retour à la carte précédente' : 'Retour au parcours'} onPress={() => (ci > 0 ? setCi(ci - 1) : onExit())} />
               <View style={{ flex: 1 }}>
-                <Btn label={ci + 1 >= nCards ? 'Passer au quiz' : 'Continuer'} onPress={() => (ci + 1 >= nCards ? setPhase('quiz') : setCi(ci + 1))} full icon={ci + 1 >= nCards ? 'bolt' : undefined} />
+                <Btn label={ci + 1 < nCards ? 'Continuer' : started ? 'Reprendre le quiz' : 'Passer au quiz'} onPress={() => (ci + 1 >= nCards ? toQuiz() : setCi(ci + 1))} full icon={ci + 1 >= nCards ? 'bolt' : undefined} />
               </View>
             </View>
+            {started && ci + 1 < nCards ? <Btn label="Reprendre le quiz" v="secondary" icon="bolt" onPress={toQuiz} full /> : null}
           </>
         ) : null}
 
-        {phase === 'quiz' ? <ExerciseView key={`${qi}-${queue[qi]}`} ex={lesson.quiz[queue[qi]]} onDone={onDone} /> : null}
+        {started && phase !== 'end' ? (
+          <View style={phase === 'quiz' ? { gap: 18 } : { display: 'none' }}>
+            <ExerciseView key={`${qi}-${queue[qi]}`} ex={lesson.quiz[queue[qi]]} onDone={onDone} paused={phase !== 'quiz'} />
+            <Btn label="Relire le cours" v="secondary" icon="left" onPress={() => setPhase('cards')} full />
+          </View>
+        ) : null}
 
         {phase === 'end' && result ? (
           <View style={{ alignItems: 'center', gap: 14, paddingTop: 10 }}>

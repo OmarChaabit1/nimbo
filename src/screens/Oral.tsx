@@ -31,26 +31,27 @@ export function OralScreen({ title, items, nodeId, onExit }: { title: string; it
   const { p, complete, setReview } = useProgress();
   const [i, setI] = useState(0);
   const [shown, setShown] = useState(false);
-  const [known, setKnown] = useState(0);
+  const [marks, setMarks] = useState<boolean[]>([]); // one per question, so a question can be answered again
+  const known = marks.filter(Boolean).length;
   const [end, setEnd] = useState<{ stars: number; xp: number } | null>(null);
   const it = items[i];
   const total = useMemo(() => items.length, [items]);
 
   const answer = (knew: boolean) => {
     setReview(it.key, !knew);
-    const k = known + (knew ? 1 : 0);
+    const all = [...marks];
+    all[i] = knew;
+    setMarks(all);
     if (i + 1 >= total) {
-      const ratio = k / total;
+      const ratio = all.filter(Boolean).length / total;
       const stars = ratio >= 0.8 ? 3 : ratio >= 0.5 ? 2 : 1;
       let xp = 0;
       if (nodeId) {
         xp = p.done[nodeId] ? 5 : 10;
         complete(nodeId, stars, xp);
       }
-      setKnown(k);
       setEnd({ stars, xp });
     } else {
-      setKnown(k);
       setI(i + 1);
       setShown(false);
     }
@@ -135,6 +136,17 @@ export function OralScreen({ title, items, nodeId, onExit }: { title: string; it
                 </View>
               </>
             )}
+            <Btn
+              label={i > 0 ? 'Question précédente' : 'Retour'}
+              v="secondary"
+              icon="left"
+              onPress={() => {
+                if (!i) return onExit();
+                setI(i - 1);
+                setShown(true);
+              }}
+              full
+            />
           </>
         ) : null}
 

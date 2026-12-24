@@ -202,7 +202,7 @@ async function playLesson(unit, index, { mistake = false, onCard, onFeedback } =
   await waitFor('Étape terminée !');
 }
 
-// PART=flow,daily,sources,lessons,admin runs only some sections, so they can run side by side.
+// PART=flow,back,daily,sources,lessons,admin runs only some sections, so they can run side by side.
 const part = (name) => !process.env.PART || process.env.PART.split(',').includes(name);
 const ok = (label) => console.log('  ok  ' + label);
 // PEEK=<folder> saves a picture of each reader view, to check the layout by eye.
@@ -314,6 +314,73 @@ try {
   await click("Quitter l'oral");
   ok('mock oral and review list');
 
+  }
+
+  if (part('back')) {
+    console.log('going back');
+    const n = UNITS.findIndex((u) => u.id === 'c5b') + 1;
+    const lesson = UNITS[n - 1].lessons[0];
+    const [first, second] = lesson.cards;
+    await load({ v: 1, done: {}, xp: 0, days: {}, review: [], answered: 0, correct: 0, free: true });
+    // how far the path is scrolled, and whether the lesson's button is on the screen
+    const inView = () => ev(`(() => { const e = [...document.querySelectorAll('[role="button"]')].find((x) => (x.getAttribute('aria-label') || '').startsWith(${JSON.stringify(lesson.title + ',')})); if (!e) return false; const r = e.getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight; })()`);
+    const samePlace = async (how) => {
+      await waitFor('Parcours');
+      await sleep(400);
+      if (!(await inView())) throw new Error(`${how}: the path did not come back to the lesson`);
+    };
+    const browserBack = async () => {
+      await ev('history.back()');
+      await sleep(400);
+    };
+    await click(lesson.title);
+    await waitFor(first.t);
+    await click('Retour');
+    await samePlace('Retour on the first card');
+    ok('first card: Retour comes back to the same place in the path');
+
+    await click(lesson.title);
+    await waitFor(first.t);
+    await click('Continuer');
+    await waitFor(second.t);
+    await click('Retour');
+    await waitFor(first.t);
+    for (let i = 0; i < lesson.cards.length; i++) await click(i === lesson.cards.length - 1 ? 'Passer au quiz' : 'Continuer');
+    await waitFor(lesson.quiz[0].q);
+    await answer(lesson.quiz[0]);
+    await click('Relire le cours');
+    await waitFor(lesson.cards.at(-1).t);
+    await click('Retour');
+    await click('Reprendre le quiz');
+    await waitFor(lesson.quiz[0].q);
+    await click('Vérifier');
+    await waitFor('Bien joué !');
+    await click('Continuer');
+    await waitFor(lesson.quiz[1].q);
+    ok('quiz: the course can be read again, the answer is kept');
+
+    await browserBack();
+    await samePlace('browser back');
+    await click(lesson.title);
+    await waitFor(first.t);
+    await click('Retour');
+    await samePlace('second visit');
+    await click('Glossaire');
+    await sleep(300);
+    await browserBack();
+    await samePlace('browser back from a tab');
+    ok('browser back: closes the lesson, then the tab, and stays on the site');
+
+    const orals = UNITS[n - 1].oral;
+    await ev(`[...document.querySelectorAll('[role="button"]')].filter((x) => (x.getAttribute('aria-label') || '').startsWith(${JSON.stringify(PATH.find((x) => x.unit === n && x.kind === 'oral').label + ',')}))[${UNITS.slice(0, n - 1).filter((u) => u.oral.length).length}].click()`);
+    await waitFor(orals[0].q);
+    await click('Voir la réponse modèle');
+    await click('Je savais');
+    await waitFor(orals[1].q);
+    await click('Question précédente');
+    await waitFor(orals[0].q);
+    await waitFor('Réponse modèle');
+    ok('oral: the previous question can be seen again');
   }
 
   if (part('daily')) {
