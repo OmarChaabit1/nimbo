@@ -195,7 +195,7 @@ export function AdminScreen() {
             {UNITS.map((u) => (
               <Chip
                 key={u.id}
-                label={`${u.n}. ${u.title}`}
+                label={u.title}
                 on={n === u.n}
                 onPress={() => {
                   setN(u.n);

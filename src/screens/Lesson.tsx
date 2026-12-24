@@ -5,13 +5,13 @@ import { useProgress } from '../store';
 import { unitColor, useTheme } from '../theme';
 import type { Card as CardT, Ex, PathNode } from '../types';
 import { Icon } from '../ui/Icon';
-import { Bar, Btn, Cmd, IconBtn, Rich, T, TermLinks, focusRing } from '../ui/kit';
+import { Bar, Btn, Cmd, IconBtn, Pill, Rich, T, TermLinks, focusRing } from '../ui/kit';
 import { Confetti } from '../ui/motion';
 import { Nimbo } from '../ui/Nimbo';
 import { Stars } from '../ui/Stars';
 import { WidgetView } from '../ui/widgets';
 
-function Callout({ icon, label, text, bg, fg }: { icon: 'bulb' | 'book' | 'learn'; label: string; text: string; bg: string; fg: string }) {
+function Callout({ icon, label, text, bg, fg }: { icon: 'bulb' | 'book' | 'learn' | 'star'; label: string; text: string; bg: string; fg: string }) {
   return (
     <View style={{ borderRadius: 14, backgroundColor: bg, padding: 14, gap: 4, borderLeftWidth: 4, borderLeftColor: fg }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -25,6 +25,46 @@ function Callout({ icon, label, text, bg, fg }: { icon: 'bulb' | 'book' | 'learn
   );
 }
 
+/** A comparison table. When it is wider than the phone, it slides sideways and says so. */
+function Table({ h, r }: { h: string[]; r: string[][] }) {
+  const t = useTheme();
+  const [room, setRoom] = useState(0);
+  // every column is at least as wide as its longest word, so no word is cut in two
+  const widths = h.map((_, i) => Math.max(104, ...[h, ...r].flatMap((row) => row[i].replace(/[*`]/g, '').split(/\s/)).map((w) => w.length * 7.8 + 18)));
+  const slides = room > 0 && widths.reduce((a, b) => a + b, 0) > room;
+  const cell = (text: string, i: number, head: boolean) => (
+    <View key={i} style={{ flexGrow: 1, flexBasis: widths[i], width: widths[i], paddingHorizontal: 8, paddingVertical: 9, justifyContent: 'center' }}>
+      {head || i === 0 ? (
+        <T v="label" color={head ? '#fff' : t.ink}>
+          {text}
+        </T>
+      ) : (
+        <Rich text={text} size={14} />
+      )}
+    </View>
+  );
+  return (
+    <View style={{ gap: 6 }} onLayout={(e) => setRoom(e.nativeEvent.layout.width)}>
+      <ScrollView horizontal contentContainerStyle={{ flexGrow: 1 }} style={{ borderRadius: 14, borderWidth: 1, borderColor: t.line }}>
+        <View style={{ flexGrow: 1 }}>
+          <View style={{ flexDirection: 'row', backgroundColor: t.navy }}>{h.map((x, i) => cell(x, i, true))}</View>
+          {r.map((row, k) => (
+            <View key={k} style={{ flexDirection: 'row', backgroundColor: k % 2 ? t.surface2 : t.surface }}>
+              {row.map((x, i) => cell(x, i, false))}
+            </View>
+          ))}
+        </View>
+      </ScrollView>
+      {slides ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-end' }}>
+          <T v="small">Fais glisser le tableau : {h.length} colonnes</T>
+          <Icon name="right" size={16} color={t.inkSoft} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 function CardView({ c }: { c: CardT }) {
   const t = useTheme();
   return (
@@ -32,9 +72,11 @@ function CardView({ c }: { c: CardT }) {
       <T v="h2">{c.t}</T>
       <Rich text={c.b} size={17} terms />
       {c.w ? <WidgetView w={c.w} /> : null}
+      {c.tb ? <Table h={c.tb.h} r={c.tb.r} /> : null}
       {c.cmd ? <Cmd code={c.cmd} /> : null}
       {c.ex ? <Callout icon="bulb" label="Exemple" text={c.ex} bg={t.goodSoft} fg={t.good} /> : null}
       {c.note ? <Callout icon="book" label="Dans le cours" text={c.note} bg={t.surface2} fg={t.navy === '#003a6c' ? t.navy : t.heroSoft} /> : null}
+      {c.plus ? <Callout icon="star" label="Niveau expert" text={c.plus} bg={t.amberSoft} fg={t.amber} /> : null}
       {c.en ? <Callout icon="learn" label="En anglais" text={c.en} bg={t.surface} fg={t.inkSoft} /> : null}
     </View>
   );
@@ -77,18 +119,19 @@ function Choice({ label, on, state, onPress, hint }: { label: string; on: boolea
   );
 }
 
-function ExerciseView({ ex, onDone }: { ex: Ex; onDone: (ok: boolean) => void }) {
+export function ExerciseView({ ex, onDone }: { ex: Ex; onDone: (ok: boolean) => void }) {
   const links = useContext(TermLinks);
   const t = useTheme();
   const [sel, setSel] = useState<number | null>(null);
   const [pairs, setPairs] = useState<Record<number, number>>({});
   const [left, setLeft] = useState<number | null>(null);
   const [picked, setPicked] = useState<number[]>([]);
+  const [ticks, setTicks] = useState<Record<number, number>>({});
   const [checked, setChecked] = useState<boolean | null>(null);
   const n = ex.k === 'match' ? ex.pairs.length : ex.k === 'order' ? ex.steps.length : 0;
   const perm = useMemo(() => (n ? shuffled(n) : []), [n]);
 
-  const canCheck = ex.k === 'match' ? Object.keys(pairs).length === n : ex.k === 'order' ? picked.length === n : sel !== null;
+  const canCheck = ex.k === 'match' ? Object.keys(pairs).length === n : ex.k === 'order' ? picked.length === n : ex.k === 'table' ? Object.keys(ticks).length === ex.rows.length : sel !== null;
 
   const check = () => {
     if (checked !== null || !canCheck) return;
@@ -96,6 +139,7 @@ function ExerciseView({ ex, onDone }: { ex: Ex; onDone: (ok: boolean) => void })
     if (ex.k === 'mcq') ok = sel === ex.a;
     else if (ex.k === 'tf') ok = (sel === 0) === ex.a;
     else if (ex.k === 'match') ok = ex.pairs.every((_, i) => perm[pairs[i]] === i);
+    else if (ex.k === 'table') ok = ex.rows.every(([, col], i) => ticks[i] === col);
     else ok = picked.every((j, k) => perm[j] === k);
     setChecked(ok);
   };
@@ -120,7 +164,7 @@ function ExerciseView({ ex, onDone }: { ex: Ex; onDone: (ok: boolean) => void })
   });
 
   const correctText =
-    ex.k === 'mcq' ? ex.o[ex.a] : ex.k === 'tf' ? (ex.a ? 'Vrai' : 'Faux') : ex.k === 'match' ? ex.pairs.map((p) => `${p[0]} → ${p[1]}`).join('\n') : ex.steps.map((s, i) => `${i + 1}. ${s}`).join('\n');
+    ex.k === 'mcq' ? ex.o[ex.a] : ex.k === 'tf' ? (ex.a ? 'Vrai' : 'Faux') : ex.k === 'match' ? ex.pairs.map((p) => `${p[0]} → ${p[1]}`).join('\n') : ex.k === 'table' ? ex.rows.map(([l, col]) => `${l} → ${ex.cols[col]}`).join('\n') : ex.steps.map((s, i) => `${i + 1}. ${s}`).join('\n');
 
   const body = () => {
     if (ex.k === 'mcq')
@@ -197,6 +241,36 @@ function ExerciseView({ ex, onDone }: { ex: Ex; onDone: (ok: boolean) => void })
         </View>
       );
     }
+    if (ex.k === 'table')
+      return (
+        <View style={{ gap: 10 }}>
+          {ex.rows.map(([label, col], i) => (
+            <View key={i} accessibilityRole="radiogroup" accessibilityLabel={label} style={{ borderRadius: 16, borderWidth: 1, borderColor: t.line, backgroundColor: t.surface, padding: 12, gap: 8 }}>
+              <Rich text={label} size={15} />
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {ex.cols.map((name, j) => {
+                  const on = ticks[i] === j;
+                  const res = checked === null ? null : j === col ? 'good' : on ? 'bad' : null;
+                  return (
+                    <Pressable
+                      key={j}
+                      onPress={() => checked === null && setTicks((cur) => ({ ...cur, [i]: j }))}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: on }}
+                      accessibilityLabel={`${label} : ${name}`}
+                      style={(s: any) => [{ flexGrow: 1, minHeight: 44, paddingHorizontal: 12, borderRadius: 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center', borderColor: res === 'good' ? t.good : res === 'bad' ? t.bad : on ? t.primary : t.line, backgroundColor: res === 'good' ? t.goodSoft : res === 'bad' ? t.badSoft : on ? t.goodSoft : t.surface }, focusRing(s, t.primary)]}
+                    >
+                      <T v="label" color={res === 'good' ? t.good : res === 'bad' ? t.bad : on ? t.good : t.ink}>
+                        {name}
+                      </T>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          ))}
+        </View>
+      );
     return (
       <View style={{ gap: 8 }}>
         {perm.map((orig, j) => {
@@ -228,7 +302,7 @@ function ExerciseView({ ex, onDone }: { ex: Ex; onDone: (ok: boolean) => void })
     );
   };
 
-  const hint = ex.k === 'match' ? 'Touche un élément à gauche, puis son correspondant à droite.' : ex.k === 'order' ? 'Touche les étapes dans le bon ordre. Retouche une étape pour la retirer.' : null;
+  const hint = ex.k === 'match' ? 'Touche un élément à gauche, puis son correspondant à droite.' : ex.k === 'order' ? 'Touche les étapes dans le bon ordre. Retouche une étape pour la retirer.' : ex.k === 'table' ? 'Pour chaque ligne, choisis la bonne colonne.' : null;
 
   return (
     <View style={{ gap: 16 }}>
@@ -259,13 +333,14 @@ export function LessonScreen({ node, onExit, onOpenRes }: { node: PathNode; onEx
   const unit = UNITS[node.unit - 1];
   const lesson = unit.lessons[node.lesson ?? 0];
   const color = unitColor(unit.n);
-  const { p, complete, answers } = useProgress();
+  const { p, complete, answers, schedule } = useProgress();
 
   const [phase, setPhase] = useState<'cards' | 'quiz' | 'end'>('cards');
   const [ci, setCi] = useState(0);
   const [queue, setQueue] = useState<number[]>(() => lesson.quiz.map((_, i) => i));
   const [qi, setQi] = useState(0);
   const [mistakes, setMistakes] = useState(0);
+  const [missed, setMissed] = useState<number[]>([]);
   const [solved, setSolved] = useState(0);
   const [result, setResult] = useState<{ stars: number; xp: number } | null>(null);
   const nCards = lesson.cards.length;
@@ -283,11 +358,13 @@ export function LessonScreen({ node, onExit, onOpenRes }: { node: PathNode; onEx
         const xp = first ? 10 + (mistakes === 0 ? 5 : 0) : 5;
         complete(node.id, stars, xp);
         answers(s + mistakes, s);
+        schedule(Object.fromEntries(missed.map((i) => [`${node.id}#${i}`, false])));
         setResult({ stars, xp });
         setPhase('end');
       } else setQi(qi + 1);
     } else {
       setMistakes(mistakes + 1);
+      setMissed((cur) => (cur.includes(queue[qi]) ? cur : [...cur, queue[qi]]));
       setQueue([...queue, queue[qi]]); // the question comes back at the end
       setQi(qi + 1);
     }
@@ -321,9 +398,17 @@ export function LessonScreen({ node, onExit, onOpenRes }: { node: PathNode; onEx
           <>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <View style={{ width: 8, alignSelf: 'stretch', borderRadius: 4, backgroundColor: color }} />
-              <T v="label">
-                Unité {unit.n} · {lesson.title}
-              </T>
+              <View style={{ flex: 1, gap: 4 }}>
+                <T v="label">
+                  {unit.ch} · {lesson.title}
+                </T>
+                {lesson.ref || lesson.expert ? (
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                    {lesson.ref ? <Pill icon="book" label={lesson.ref} /> : null}
+                    {lesson.expert ? <Pill icon="star" label="Plus loin que le cours" color={t.amber} bg={t.amberSoft} /> : null}
+                  </View>
+                ) : null}
+              </View>
             </View>
             <CardView key={ci} c={lesson.cards[ci]} />
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 6 }}>
@@ -357,7 +442,7 @@ export function LessonScreen({ node, onExit, onOpenRes }: { node: PathNode; onEx
               </View>
             </View>
             <T center>
-              {mistakes === 0 ? 'Parfait. Tu peux passer à la suite.' : "Les erreurs sont normales : tu as revu les questions jusqu'à les réussir."}
+              {mistakes === 0 ? 'Parfait. Tu peux passer à la suite.' : "Les erreurs sont normales. Ces questions reviendront demain, puis dans 3 et 7 jours, dans ta révision du jour."}
             </T>
             <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 8 }}>
               <Btn label="Continuer" onPress={onExit} full />

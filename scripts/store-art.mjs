@@ -16,7 +16,7 @@ const OUT = path.join(ROOT, 'store', 'appstore');
 const work = mkdtempSync(path.join(tmpdir(), 'nimbo-art-'));
 
 execFileSync('npx', ['tsc', 'src/content/index.ts', '--outDir', work, '--module', 'commonjs', '--target', 'es2020', '--skipLibCheck', '--ignoreConfig'], { cwd: ROOT, stdio: 'pipe' });
-const { UNITS, PATH } = createRequire(import.meta.url)(path.join(work, 'content', 'index.js'));
+const { UNITS, PATH, ALL_ORAL } = createRequire(import.meta.url)(path.join(work, 'content', 'index.js'));
 
 // ---------------- browser ----------------
 const TYPES = { '.js': 'text/javascript', '.html': 'text/html; charset=utf-8', '.ico': 'image/x-icon', '.json': 'application/json', '.png': 'image/png' };
@@ -205,7 +205,7 @@ async function capture(kind) {
 
   await size(vw, d.short, d.dpr);
   await load(progress());
-  const lesson = UNITS[1].lessons[0];
+  const lesson = UNITS.flatMap((u) => u.lessons).find((l) => l.id === 'u2-l0');
   await click(lesson.title);
   for (let i = 0; i < lesson.cards.length; i++) await click(i === lesson.cards.length - 1 ? 'Passer au quiz' : 'Continuer');
   const q = lesson.quiz[0];
@@ -220,7 +220,7 @@ async function capture(kind) {
 
   await size(vw, vh, d.dpr);
   await load(progress({ review: ['u2:2'] }));
-  const oral = UNITS[1].oral[2];
+  const oral = ALL_ORAL.find((o) => o.key === 'u2:2');
   await click('Oral blanc');
   await click('Revoir maintenant');
   await waitFor(oral.q);
@@ -232,7 +232,7 @@ async function capture(kind) {
   await click('Sources');
   await waitFor('ressources');
   await click('Vidéos');
-  await click(`5. ${UNITS[4].title}`);
+  await click(UNITS.find((u) => u.id === 'u5').title);
   await ev(`window.scrollTo(0, 0); document.querySelectorAll('#root div').forEach((e) => { if (e.scrollTop) e.scrollTop = 0; })`);
   await snapScreen('sources');
   await lift('video', 'Docker in 100 Seconds', { minW: 280 });

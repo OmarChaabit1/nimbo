@@ -142,4 +142,57 @@ const SCENES: Record<ArtKey, React.ReactNode> = {
       <Path d="M60 22 l4 8.5 l9 1.2 l-6.6 6.2 l1.8 9 l-8.2 -4.5 l-8.2 4.5 l1.8 -9 l-6.6 -6.2 l9 -1.2 z" fill="#0a9a91" />
     </G>
   ),
+  // service layers, the top one highlighted
+  stack: (
+    <G>
+      <Path d="M60 8 L104 26 L60 44 L16 26 Z" fill={MINT} stroke={W} strokeWidth={3} strokeLinejoin="round" />
+      <Path d="M16 42 L60 60 L104 42" {...line} strokeWidth={4} />
+      <Path d="M16 58 L60 76 L104 58" {...line} strokeWidth={4} />
+      <Path d="M60 18 V34 M52 26 H68" stroke="#0a7a74" strokeWidth={4} strokeLinecap="round" />
+    </G>
+  ),
+  // an event that starts a function
+  bolt: (
+    <G>
+      <Circle cx={18} cy={45} r={9} fill={W} />
+      <Path d="M30 45 H44" {...line} strokeDasharray="2 7" />
+      <Rect x={48} y={12} width={62} height={66} rx={12} fill={SOFT} stroke={W} strokeWidth={3} />
+      <Path d="M84 20 L64 48 H78 L72 70 L94 40 H80 Z" fill={MINT} stroke={W} strokeWidth={2.5} strokeLinejoin="round" />
+    </G>
+  ),
+  // devices, a local node, the cloud
+  edge: (
+    <G>
+      <Path d="M44 30 a12 12 0 0 1 3 -23 a16 16 0 0 1 29 4 a10 10 0 0 1 0 19 z" fill={W} />
+      <Path d="M60 32 V44 M50 58 L24 70 M60 58 V70 M70 58 L96 70" {...line} strokeDasharray="2 6" />
+      <Rect x={42} y={44} width={36} height={14} rx={5} fill={MINT} />
+      <Circle cx={22} cy={76} r={7} fill={SOFT} stroke={W} strokeWidth={3} />
+      <Circle cx={60} cy={76} r={7} fill={SOFT} stroke={W} strokeWidth={3} />
+      <Circle cx={98} cy={76} r={7} fill={SOFT} stroke={W} strokeWidth={3} />
+    </G>
+  ),
+  // three offers side by side, with a price tag
+  market: (
+    <G>
+      <Rect x={10} y={34} width={28} height={46} rx={6} fill={SOFT} stroke={W} strokeWidth={3} />
+      <Rect x={46} y={14} width={28} height={66} rx={6} fill={W} />
+      <Rect x={82} y={44} width={28} height={36} rx={6} fill={SOFT} stroke={W} strokeWidth={3} />
+      <Path d="M18 48 h12 M18 58 h8 M90 58 h12" {...line} />
+      <Circle cx={60} cy={36} r={8} fill={MINT} />
+      <Path d="M53 56 h14 M53 66 h14" stroke="#0a7a74" strokeWidth={3} strokeLinecap="round" />
+    </G>
+  ),
+  // one entrance, several servers, one more on the way
+  scale: (
+    <G>
+      <Circle cx={18} cy={45} r={11} fill={W} />
+      <Path d="M30 40 L58 20 M31 45 H58 M30 50 L58 70" {...line} />
+      <Rect x={62} y={10} width={46} height={18} rx={5} fill={W} />
+      <Rect x={62} y={36} width={46} height={18} rx={5} fill={W} />
+      <Rect x={62} y={62} width={46} height={18} rx={5} fill="none" stroke={MINT} strokeWidth={3} strokeDasharray="5 5" />
+      <Circle cx={71} cy={19} r={3} fill="#0a9a91" />
+      <Circle cx={71} cy={45} r={3} fill="#0a9a91" />
+      <Path d="M85 66 v10 M80 71 h10" stroke={MINT} strokeWidth={3} strokeLinecap="round" />
+    </G>
+  ),
 };

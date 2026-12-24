@@ -9,9 +9,9 @@ import { Confetti } from '../ui/motion';
 import { Nimbo } from '../ui/Nimbo';
 import { Stars } from '../ui/Stars';
 
-export type OralItem = { q: string; a: string; keys: string[]; key: string; unit: number };
+export type OralItem = { q: string; a: string; keys: string[]; key: string; unit: number; asked?: boolean };
 
-export const unitOral = (n: number): OralItem[] => UNITS[n - 1].oral.map((o, i) => ({ ...o, key: `u${n}:${i}`, unit: n }));
+export const unitOral = (n: number): OralItem[] => ALL_ORAL.filter((o) => o.unit === n);
 
 export function randomOral(count: number): OralItem[] {
   const a = [...ALL_ORAL];
@@ -83,7 +83,10 @@ export function OralScreen({ title, items, nodeId, onExit }: { title: string; it
               <Nimbo mood={shown ? 'happy' : 'prof'} size={92} />
               <View style={{ flex: 1 }}>
                 <Card style={{ borderBottomLeftRadius: 4 }}>
-                  <Pill label={`Unité ${it.unit}`} />
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                    <Pill label={UNITS[it.unit - 1].ch ?? ''} />
+                    {it.asked ? <Pill icon="mic" label="Posée en cours" color={t.amber} bg={t.amberSoft} /> : null}
+                  </View>
                   <View style={{ marginTop: 8 }}>
                     <Rich text={it.q} size={21} heading terms />
                   </View>

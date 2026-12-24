@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { BackHandler, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { APP_NAME } from './src/brand';
-import { PATH, UNITS } from './src/content';
+import { PATH, UNITS, chapterMark } from './src/content';
 import { startLive } from './src/content/live';
 import { sourceFor } from './src/content/terms';
 import { AdminScreen } from './src/screens/Admin';
@@ -11,6 +11,7 @@ import { LessonScreen } from './src/screens/Lesson';
 import { OralItem, OralScreen, randomOral, reviewOral, unitOral } from './src/screens/Oral';
 import { PathScreen, tipOfDay } from './src/screens/PathScreen';
 import { ReaderScreen } from './src/screens/Reader';
+import { ReviewScreen } from './src/screens/Review';
 import { GlossaryScreen, MockScreen, ProfileScreen, ResourcesScreen } from './src/screens/Tabs';
 import { ProgressProvider, currentNode, level, levelProgress, streak, useProgress } from './src/store';
 import { ThemeProvider, unitColor, useTheme } from './src/theme';
@@ -20,7 +21,7 @@ import { Bar, Card, T, TermLinks, focusRing } from './src/ui/kit';
 import { Nimbo } from './src/ui/Nimbo';
 
 type Tab = 'path' | 'mock' | 'res' | 'gloss' | 'me';
-type Route = { k: 'home' } | { k: 'lesson'; node: PathNode } | { k: 'oral'; title: string; items: OralItem[]; nodeId?: string };
+type Route = { k: 'home' } | { k: 'lesson'; node: PathNode } | { k: 'daily' } | { k: 'oral'; title: string; items: OralItem[]; nodeId?: string };
 
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'path', label: 'Parcours', icon: 'path' },
@@ -112,7 +113,7 @@ function Stages({ onJump }: { onJump: (unit: number) => void }) {
             key={u.id}
             onPress={() => onJump(u.n)}
             accessibilityRole="button"
-            accessibilityLabel={`Unité ${u.n}, ${u.title}${done ? ', terminée' : active ? ', en cours' : ''}`}
+            accessibilityLabel={`${u.ch}, ${u.title}${done ? ', terminée' : active ? ', en cours' : ''}`}
             style={(s: any) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40, paddingHorizontal: 14, borderRadius: 12, backgroundColor: active ? t.goodSoft : s.hovered ? t.surface2 : 'transparent' }, focusRing(s, t.primary)]}
           >
             <View style={{ width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: done ? unitColor(u.n) : active ? t.primary : 'transparent', borderWidth: done || active ? 0 : 2, borderColor: t.line }}>
@@ -120,7 +121,7 @@ function Stages({ onJump }: { onJump: (unit: number) => void }) {
                 <Icon name="check" size={14} color="#fff" stroke={3.5} />
               ) : (
                 <T v="label" color={active ? t.onPrimary : t.inkSoft} style={{ fontSize: 12, lineHeight: 14 }}>
-                  {u.n}
+                  {chapterMark(u)}
                 </T>
               )}
             </View>
@@ -194,11 +195,12 @@ function Shell() {
 
   const open = useCallback((node: PathNode) => {
     if (node.kind === 'lesson') setRoute({ k: 'lesson', node });
-    else if (node.kind === 'oral') setRoute({ k: 'oral', title: `L'oral du prof · Unité ${node.unit}`, items: unitOral(node.unit), nodeId: node.id });
+    else if (node.kind === 'oral') setRoute({ k: 'oral', title: `L'oral du prof · ${UNITS[node.unit - 1].title}`, items: unitOral(node.unit), nodeId: node.id });
     else setRoute({ k: 'oral', title: 'Oral blanc final', items: randomOral(10), nodeId: node.id });
   }, []);
 
   const home = useCallback(() => setRoute({ k: 'home' }), []);
+  const daily = useCallback(() => setRoute({ k: 'daily' }), []);
 
   useEffect(() => {
     if (Platform.OS !== 'android' || reading) return; // the reader handles back itself
@@ -265,11 +267,21 @@ function Shell() {
     );
   }
 
+  if (route.k === 'daily') {
+    return withReader(
+      <View style={{ flex: 1, paddingTop: ins.top, paddingBottom: ins.bottom }}>
+        <ReviewScreen onExit={home} />
+      </View>,
+      'Retour à la révision',
+    );
+  }
+
   const content = (
     <View style={{ flex: 1 }}>
-      {tab === 'path' ? <PathScreen wide={wide} onOpen={open} jump={jump} /> : null}
+      {tab === 'path' ? <PathScreen wide={wide} onOpen={open} onDaily={daily} jump={jump} /> : null}
       {tab === 'mock' ? (
         <MockScreen
+          onDaily={daily}
           onRandom={() => setRoute({ k: 'oral', title: 'Oral blanc', items: randomOral(10) })}
           onReview={() => setRoute({ k: 'oral', title: 'Mes questions à revoir', items: reviewOral(p.review) })}
         />

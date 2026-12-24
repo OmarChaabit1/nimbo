@@ -18,6 +18,7 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -187,7 +188,7 @@ def wiki(url: str) -> dict:
 
 def frameable(url: str) -> bool:
     """True when the site lets another web page show it in a frame."""
-    r = subprocess.run(["curl", "-s", "-L", "-m", "20", "-D", "-", "-o", "/dev/null", "-A", "Mozilla/5.0 (X11; Linux x86_64) " + AGENT, url],
+    r = subprocess.run(["curl", "-s", "-L", "-m", "10", "-D", "-", "-o", "/dev/null", "-A", "Mozilla/5.0 (X11; Linux x86_64) " + AGENT, url],
                        capture_output=True, text=True, errors="replace")
     final = r.stdout.replace("\r", "").strip().split("\n\n")[-1].lower()
     if not re.match(r"http/[\d.]+ 200", final):
@@ -207,7 +208,7 @@ def main() -> None:
     store = out / "articles.json"
     # Keep what is already there; `--refresh` fetches everything again.
     articles = {} if "--refresh" in sys.argv or not store.exists() else json.loads(store.read_text(encoding="utf-8"))
-    frames, failed = [], []
+    failed = []
     for r in res:
         url = r["u"]
         if url in articles:
@@ -219,12 +220,11 @@ def main() -> None:
                 articles[url] = wiki(url)
         except Exception as e:  # a missing article only means the app shows the summary instead
             failed.append(f"{url}: {e}")
-    print(f"{len(articles)} articles, {len(failed)} failed", *failed, sep="\n  ")
-    for r in res:
-        url = r["u"]
-        if "youtube.com" not in url and not url.endswith(".pdf") and frameable(url):
-            frames.append(url)
+    print(f"{len(articles)} articles, {len(failed)} failed", *failed, sep="\n  ", flush=True)
     (out / "articles.json").write_text(json.dumps(articles, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    pages = [r["u"] for r in res if "youtube.com" not in r["u"] and not r["u"].endswith(".pdf")]
+    with ThreadPoolExecutor(12) as pool:
+        frames = [url for url, yes in zip(pages, pool.map(frameable, pages)) if yes]
     (out / "frames.json").write_text(json.dumps(frames, indent=1), encoding="utf-8")
     print(f"{len(frames)} pages allow framing, out of {len(res)} sources")
     print(f"articles.json: {(out / 'articles.json').stat().st_size // 1024} KB")

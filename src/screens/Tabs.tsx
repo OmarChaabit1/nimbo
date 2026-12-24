@@ -10,6 +10,7 @@ import { Icon, IconName } from '../ui/Icon';
 import { Bar, Btn, Card, ExtLink, Pill, T, focusRing } from '../ui/kit';
 import { Nimbo } from '../ui/Nimbo';
 import { KIND_NAME } from './Reader';
+import { DailyCard } from './Review';
 
 function Page({ children, title, sub }: { children: React.ReactNode; title: string; sub?: string }) {
   return (
@@ -61,7 +62,7 @@ export function ResourcesScreen({ unit, setUnit, onOpen }: { unit: number; setUn
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
         <Chip label="Toutes les unités" on={unit === 0} onPress={() => setUnit(0)} />
         {UNITS.map((u) => (
-          <Chip key={u.id} label={`${u.n}. ${u.title}`} on={unit === u.n} onPress={() => setUnit(u.n)} />
+          <Chip key={u.id} label={u.title} on={unit === u.n} onPress={() => setUnit(u.n)} />
         ))}
       </ScrollView>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
@@ -78,7 +79,7 @@ export function ResourcesScreen({ unit, setUnit, onOpen }: { unit: number; setUn
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 }}>
               <View style={{ width: 8, height: 22, borderRadius: 4, backgroundColor: unitColor(u.n) }} />
               <T v="h3">
-                Unité {u.n} · {u.title}
+                {u.ch} · {u.title}
               </T>
             </View>
             {list.map((r, i) => (
@@ -111,6 +112,8 @@ export function ResourcesScreen({ unit, setUnit, onOpen }: { unit: number; setUn
 }
 
 // ---------------- Glossaire ----------------
+const HOME = Object.fromEntries(UNITS.map((u) => [u.id, u]));
+
 export function GlossaryScreen() {
   const t = useTheme();
   const [q, setQ] = useState('');
@@ -141,8 +144,8 @@ export function GlossaryScreen() {
           <T v="body" style={{ fontSize: 15, lineHeight: 22 }}>
             {g.d}
           </T>
-          <T v="label" color={unitColor(g.u)}>
-            Unité {g.u} · {UNITS[g.u - 1].title}
+          <T v="label" color={unitColor(HOME[g.u].n)}>
+            {HOME[g.u].ch} · {HOME[g.u].title}
           </T>
         </Card>
       ))}
@@ -152,12 +155,13 @@ export function GlossaryScreen() {
 }
 
 // ---------------- Oral blanc ----------------
-export function MockScreen({ onRandom, onReview }: { onRandom: () => void; onReview: () => void }) {
+export function MockScreen({ onRandom, onReview, onDaily }: { onRandom: () => void; onReview: () => void; onDaily: () => void }) {
   const t = useTheme();
   const { p } = useProgress();
   const n = p.review.length;
   return (
     <Page title="Oral blanc" sub="L'entraînement le plus proche du vrai oral.">
+      <DailyCard onStart={onDaily} />
       <Card style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
         <Nimbo mood="prof" size={88} />
         <View style={{ flex: 1, gap: 8 }}>

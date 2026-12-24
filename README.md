@@ -1,7 +1,8 @@
 # Nimbo — apprends le cloud
 
-A step-by-step, game-like cloud computing course in French: 10 units, lessons,
-quizzes, oral exam practice, a glossary and checked resources. One Expo (React
+A step-by-step, game-like cloud computing course in French: 16 units over 9
+chapters, lessons, quizzes, oral exam practice, a daily review of past mistakes,
+a glossary and checked resources. One Expo (React
 Native) code base for Android, iOS and the web.
 
 **Try it: https://nimbo-learn.expo.app**
@@ -26,6 +27,8 @@ npx tsc --noEmit
 npx expo export -p web
 node --experimental-websocket scripts/e2e.mjs           # drives the app in headless Chrome
 node --experimental-websocket scripts/e2e.mjs --shots   # also retakes the store screenshots
+PART=daily node --experimental-websocket scripts/e2e.mjs   # one part: flow, daily, sources, lessons or admin
+PART=lessons ALL=1/5 node --experimental-websocket scripts/e2e.mjs   # plays a fifth of the newer lessons
 ```
 
 Node 22.13+ is what Expo SDK 58 officially supports; Node 20 works for these

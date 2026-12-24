@@ -11,6 +11,7 @@ import { Bar, Btn, T, focusRing, shade } from '../ui/kit';
 import { usePulse } from '../ui/motion';
 import { Nimbo } from '../ui/Nimbo';
 import { Stars } from '../ui/Stars';
+import { DailyCard } from './Review';
 
 const OFFSETS = [0, 46, 66, 46, 0, -46, -66, -46];
 const ICON: Record<PathNode['kind'], IconName> = { lesson: 'book', oral: 'mic', review: 'trophy' };
@@ -95,7 +96,7 @@ export function tipOfDay(): string {
   return TIPS[day % TIPS.length];
 }
 
-export function PathScreen({ wide, onOpen, jump }: { wide: boolean; onOpen: (n: PathNode) => void; jump: { unit: number; n: number } | null }) {
+export function PathScreen({ wide, onOpen, onDaily, jump }: { wide: boolean; onOpen: (n: PathNode) => void; onDaily: () => void; jump: { unit: number; n: number } | null }) {
   const t = useTheme();
   const { p } = useProgress();
   const scroll = useRef<any>(null);
@@ -148,6 +149,8 @@ export function PathScreen({ wide, onOpen, jump }: { wide: boolean; onOpen: (n: 
             </View>
           </View>
 
+          <DailyCard onStart={onDaily} style={{ marginTop: 14, marginHorizontal: wide ? 0 : 12 }} />
+
           {/* units */}
           {UNITS.map((u) => {
             const nodes = PATH.filter((n) => n.unit === u.n);
@@ -158,7 +161,7 @@ export function PathScreen({ wide, onOpen, jump }: { wide: boolean; onOpen: (n: 
                 <View style={{ marginHorizontal: wide ? 0 : 12, borderRadius: 22, backgroundColor: color, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: 6, borderBottomColor: shade(color), overflow: 'hidden' }}>
                   <View style={{ flex: 1, gap: 2 }}>
                     <T v="label" color="rgba(255,255,255,0.85)">
-                      Unité {u.n} · {doneIn}/{nodes.length}
+                      {u.ch} · {doneIn}/{nodes.length}
                     </T>
                     <T v="h2" color="#fff">
                       {u.title}
@@ -183,7 +186,7 @@ export function PathScreen({ wide, onOpen, jump }: { wide: boolean; onOpen: (n: 
           <View style={{ alignItems: 'center', gap: 8, marginTop: 30, paddingHorizontal: 20 }}>
             <Nimbo mood="prof" size={90} />
             <T v="small" center>
-              Fin du parcours. Les sources de chaque unité sont dans l’onglet Sources.
+              Fin du parcours. Les sources de chaque chapitre sont dans l’onglet Sources.
             </T>
           </View>
         </View>
